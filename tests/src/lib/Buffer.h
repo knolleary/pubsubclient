@@ -6,8 +6,8 @@
 class Buffer {
    private:
     uint8_t buffer[2048];
-    uint16_t pos;
-    uint16_t length;
+    size_t pos;
+    size_t length;
 
    public:
     Buffer();

@@ -28,8 +28,8 @@ void Buffer::reset() {
 }
 
 void Buffer::add(uint8_t* buf, size_t size) {
-    uint16_t i = 0;
-    for (; i < size; i++) {
+    size_t i = 0;
+    for (; i < size && this->length < sizeof(this->buffer); i++) {
         this->buffer[this->length++] = buf[i];
     }
 }
