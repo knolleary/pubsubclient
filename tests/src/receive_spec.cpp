@@ -21,6 +21,7 @@ size_t lastLength;
 void callback(char* topic, uint8_t* payload, size_t plength);
 void reset_callback();
 int test_receive_callback();
+int test_receive_timeout_mid_packet();
 int test_receive_stream();
 int test_receive_max_sized_message();
 int test_drop_invalid_remaining_length_message();
@@ -73,6 +74,32 @@ int test_receive_callback() {
     IS_TRUE(lastLength == 7);
 
     IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
+int test_receive_timeout_mid_packet() {
+    IT("disconnects when a packet read times out");
+    reset_callback();
+
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, sizeof(connack));
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    client.setSocketTimeout(1);
+    IS_TRUE(client.connect("client_test1"));
+
+    byte partialPublish[] = {0x30, 0x04};
+    shimClient.respond(partialPublish, sizeof(partialPublish));
+
+    IS_FALSE(client.loop());
+    IS_FALSE(client.connected());
+    IS_TRUE(client.state() == MQTT_CONNECTION_TIMEOUT);
+    IS_FALSE(callback_called);
+    IS_FALSE(shimClient.connected());
 
     END_IT
 }
@@ -175,6 +202,7 @@ int test_receive_oversized_message() {
     IS_TRUE(rc);
 
     IS_FALSE(callback_called);
+    IS_TRUE(client.connected());
 
     IS_FALSE(shimClient.error());
 
@@ -416,6 +444,7 @@ int test_receive_qos2() {
 int main() {
     SUITE("Receive");
     test_receive_callback();
+    test_receive_timeout_mid_packet();
     test_receive_stream();
     test_receive_max_sized_message();
     test_drop_invalid_remaining_length_message();

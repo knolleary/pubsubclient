@@ -309,11 +309,16 @@ bool PubSubClient::readByte(uint8_t* result, size_t* pos) {
  * @brief  Reads a complete packet (header, topic, payload) into _buffer.
  *
  * @param  *hdrLen Returns the variable header length send by MQTT broker (1 .. MQTT_MAX_HEADER_SIZE - 1)
- * @return Number of read bytes, 0 in case of an error (socketTimeout, buffer overflow, _client not set).
+ * @return Number of read bytes, 0 in case of an error. A timeout after reading part of a packet closes the connection.
  */
 size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     size_t len = 0;
     if (!readByte(_buffer, &len)) return 0;
+    const auto timeoutPacketRead = [this]() {
+        _state = MQTT_CONNECTION_TIMEOUT;
+        _pingOutstanding = false;
+        _client->stop();
+    };
     bool isPublish = (_buffer[0] & 0xF0) == MQTTPUBLISH;
     uint32_t multiplier = 1;
     size_t length = 0;
@@ -329,7 +334,10 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
             _client->stop();
             return 0;
         }
-        if (!readByte(&digit)) return 0;
+        if (!readByte(&digit)) {
+            timeoutPacketRead();
+            return 0;
+        }
         _buffer[len++] = digit;
         length += (digit & 0x7F) * multiplier;  // length is coded in the lower 7 bits
         multiplier <<= 7;                       // multiplier *= 128
@@ -339,9 +347,11 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     DEBUG_PSC_PRINTF("readPacket received packet of length %zu (isPublish = %u)\n", length, isPublish);
 
     if (isPublish) {
-        // Read in topic length to calculate bytes to skip over for Stream writing
-        if (!readByte(_buffer, &len)) return 0;
-        if (!readByte(_buffer, &len)) return 0;
+        // Read in topic length (2 bytes) to calculate bytes to skip over for stream writing
+        if (!readByte(_buffer, &len) || !readByte(_buffer, &len)) {
+            timeoutPacketRead();
+            return 0;
+        }
         skip = (_buffer[*hdrLen + 1] << 8) + _buffer[*hdrLen + 2];
         start = 2;
         if (MQTT_HDR_GET_QOS(_buffer[0]) > MQTT_QOS0) {
@@ -352,7 +362,10 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     size_t idx = len;
 
     for (size_t i = start; i < length; i++) {
-        if (!readByte(&digit)) return 0;
+        if (!readByte(&digit)) {
+            timeoutPacketRead();
+            return 0;
+        }
         if (_stream) {
             if (isPublish && (idx - *hdrLen - 2 > skip)) {
                 _stream->write(digit);
