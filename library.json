@@ -6,7 +6,7 @@
         "type": "git",
         "url": "https://github.com/hmueller01/pubsubclient3.git"
     },
-    "version": "3.3.2",
+    "version": "3.3.3",
     "license": "MIT",
     "exclude": "tests",
     "examples": "examples/*/*.ino",

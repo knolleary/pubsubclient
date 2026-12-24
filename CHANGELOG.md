@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [3.3.3] - 2026-12-24
+
 ### Fixed
 
 * Result false `loop()` and close the connection if a read timeout occures in a mid-PUBLISH message ([#115](https://github.com/hmueller01/pubsubclient3/issues/115))
