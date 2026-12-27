@@ -409,6 +409,15 @@ class PubSubClient : public Print {
     PubSubClient& setKeepAlive(uint16_t keepAlive);
 
     /**
+     * @brief Same as setKeepAlive, only with argument in milli seconds.
+     * This value should only be changed when the client is not connected.
+     * Set keepAlive to zero (0) to turn off the keep alive mechanism.
+     * @param keepAlive The keep alive interval, in milli seconds.
+     * @return The client instance, allowing the function to be chained.
+     */
+    PubSubClient& setKeepAlive_ms(uint32_t keepAlive_ms);
+
+    /**
      * @brief Sets the socket timeout used by the client.
      * This determines how long the client will wait for incoming data when it expects data to arrive - for example,
      * whilst it is in the middle of reading a MQTT packet.
@@ -416,6 +425,15 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setSocketTimeout(uint16_t timeout);
+
+    /**
+     * @brief Same as setSocketTimeout, only with argument in milli seconds.
+     * This determines how long the client will wait for incoming data when it expects data to arrive - for example,
+     * whilst it is in the middle of reading a MQTT packet.
+     * @param timeout The socket timeout, in milli seconds.
+     * @return The client instance, allowing the function to be chained.
+     */
+    PubSubClient& setSocketTimeout_ms(uint32_t timeout_ms);
 
     /**
      * @brief Sets the size, in bytes, of the internal send and receive buffer.

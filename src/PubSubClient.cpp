@@ -1031,8 +1031,18 @@ PubSubClient& PubSubClient::setKeepAlive(uint16_t keepAlive) {
     return *this;
 }
 
+PubSubClient& PubSubClient::setKeepAlive_ms(uint32_t keepAlive_ms) {
+    _keepAliveMillis = keepAlive_ms;
+    return *this;
+}
+
 PubSubClient& PubSubClient::setSocketTimeout(uint16_t timeout) {
     _socketTimeoutMillis = timeout * 1000UL;
+    return *this;
+}
+
+PubSubClient& PubSubClient::setSocketTimeout_ms(uint32_t timeout_ms) {
+    _socketTimeoutMillis = timeout_ms;
     return *this;
 }
 
