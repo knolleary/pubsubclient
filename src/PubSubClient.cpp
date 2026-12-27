@@ -326,7 +326,12 @@ uint32_t PubSubClient::readPacket(uint8_t* lengthLength) {
             _client->stop();
             return 0;
         }
-        if(!readByte(&digit)) return 0;
+        if(!readByte(&digit)) {
+            // Partial packet: the stream can no longer be resynchronized
+            _state = MQTT_DISCONNECTED;
+            _client->stop();
+            return 0;
+        }
         this->buffer[len++] = digit;
         length += (digit & 127) * multiplier;
         multiplier <<=7; //multiplier *= 128
@@ -335,8 +340,18 @@ uint32_t PubSubClient::readPacket(uint8_t* lengthLength) {
 
     if (isPublish) {
         // Read in topic length to calculate bytes to skip over for Stream writing
-        if(!readByte(this->buffer, &len)) return 0;
-        if(!readByte(this->buffer, &len)) return 0;
+        if(!readByte(this->buffer, &len)) {
+            // Partial packet: the stream can no longer be resynchronized
+            _state = MQTT_DISCONNECTED;
+            _client->stop();
+            return 0;
+        }
+        if(!readByte(this->buffer, &len)) {
+            // Partial packet: the stream can no longer be resynchronized
+            _state = MQTT_DISCONNECTED;
+            _client->stop();
+            return 0;
+        }
         skip = (this->buffer[*lengthLength+1]<<8)+this->buffer[*lengthLength+2];
         start = 2;
         if (this->buffer[0]&MQTTQOS1) {
@@ -347,7 +362,12 @@ uint32_t PubSubClient::readPacket(uint8_t* lengthLength) {
     uint32_t idx = len;
 
     for (uint32_t i = start;i<length;i++) {
-        if(!readByte(&digit)) return 0;
+        if(!readByte(&digit)) {
+            // Partial packet: the stream can no longer be resynchronized
+            _state = MQTT_DISCONNECTED;
+            _client->stop();
+            return 0;
+        }
         if (this->stream) {
             if (isPublish && idx-*lengthLength-2>skip) {
                 this->stream->write(digit);
