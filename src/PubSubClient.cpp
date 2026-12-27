@@ -378,7 +378,11 @@ boolean PubSubClient::loop() {
             } else {
                 this->buffer[0] = MQTTPINGREQ;
                 this->buffer[1] = 0;
-                _client->write(this->buffer,2);
+                if (_client->write(this->buffer,2) != 2) {
+                    this->_state = MQTT_DISCONNECTED;
+                    _client->stop();
+                    return false;
+                }
                 lastOutActivity = t;
                 lastInActivity = t;
                 pingOutstanding = true;
